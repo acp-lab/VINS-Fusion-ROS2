@@ -1,8 +1,8 @@
 /*******************************************************
  * Copyright (C) 2019, Aerial Robotics Group, Hong Kong University of Science and Technology
- * 
+ *
  * This file is part of VINS.
- * 
+ *
  * Licensed under the GNU General Public License v3.0;
  * you may not use this file except in compliance with the License.
  *
@@ -15,7 +15,8 @@
 #include <thread>
 #include <mutex>
 #include <rclcpp/rclcpp.hpp>
-#include <cv_bridge/cv_bridge.hpp>
+// #include <cv_bridge/cv_bridge.hpp>
+#include <cv_bridge/cv_bridge.h>
 #include <opencv2/opencv.hpp>
 #include "estimator/estimator.h"
 #include "estimator/parameters.h"
@@ -46,7 +47,6 @@ void img1_callback(const sensor_msgs::msg::Image::SharedPtr img_msg)
     m_buf.unlock();
 }
 
-
 // cv::Mat getImageFromMsg(const sensor_msgs::msg::Image::SharedPtr img_msg)
 cv::Mat getImageFromMsg(const sensor_msgs::msg::Image::ConstPtr &img_msg)
 {
@@ -73,9 +73,9 @@ cv::Mat getImageFromMsg(const sensor_msgs::msg::Image::ConstPtr &img_msg)
 // extract images with same timestamp from two topics
 void sync_process()
 {
-    while(1)
+    while (1)
     {
-        if(STEREO)
+        if (STEREO)
         {
             cv::Mat image0, image1;
             std_msgs::msg::Header header;
@@ -87,12 +87,12 @@ void sync_process()
                 double time1 = img1_buf.front()->header.stamp.sec + img1_buf.front()->header.stamp.nanosec * (1e-9);
 
                 // 0.003s sync tolerance
-                if(time0 < time1 - 0.003)
+                if (time0 < time1 - 0.003)
                 {
                     img0_buf.pop();
                     printf("throw img0\n");
                 }
-                else if(time0 > time1 + 0.003)
+                else if (time0 > time1 + 0.003)
                 {
                     img1_buf.pop();
                     printf("throw img1\n");
@@ -105,15 +105,14 @@ void sync_process()
                     img0_buf.pop();
                     image1 = getImageFromMsg(img1_buf.front());
                     img1_buf.pop();
-                    //printf("find img0 and img1\n");
+                    // printf("find img0 and img1\n");
 
                     // std::cout << std::fixed << img0_buf.front()->header.stamp.sec + img0_buf.front()->header.stamp.nanosec * (1e-9) << std::endl;
                     // assert(0);
-                    
                 }
             }
             m_buf.unlock();
-            if(!image0.empty())
+            if (!image0.empty())
                 estimator.inputImage(time, image0, image1);
         }
         else
@@ -122,7 +121,7 @@ void sync_process()
             std_msgs::msg::Header header;
             double time = 0;
             m_buf.lock();
-            if(!img0_buf.empty())
+            if (!img0_buf.empty())
             {
                 time = img0_buf.front()->header.stamp.sec + img0_buf.front()->header.stamp.nanosec * (1e-9);
                 header = img0_buf.front()->header;
@@ -130,7 +129,7 @@ void sync_process()
                 img0_buf.pop();
             }
             m_buf.unlock();
-            if(!image.empty())
+            if (!image.empty())
                 estimator.inputImage(time, image);
         }
 
@@ -138,7 +137,6 @@ void sync_process()
         std::this_thread::sleep_for(dura);
     }
 }
-
 
 void imu_callback(const sensor_msgs::msg::Imu::SharedPtr imu_msg)
 {
@@ -159,12 +157,10 @@ void imu_callback(const sensor_msgs::msg::Imu::SharedPtr imu_msg)
     return;
 }
 
-
 void feature_callback(const sensor_msgs::msg::PointCloud::SharedPtr feature_msg)
 {
     std::cout << "feature cb" << std::endl;
     std::cout << "Feature: " << feature_msg->points.size() << std::endl;
-
 
     map<int, vector<pair<int, Eigen::Matrix<double, 7, 1>>>> featureFrame;
     for (unsigned int i = 0; i < feature_msg->points.size(); i++)
@@ -178,18 +174,18 @@ void feature_callback(const sensor_msgs::msg::PointCloud::SharedPtr feature_msg)
         double p_v = feature_msg->channels[3].values[i];
         double velocity_x = feature_msg->channels[4].values[i];
         double velocity_y = feature_msg->channels[5].values[i];
-        if(feature_msg->channels.size() > 5)
+        if (feature_msg->channels.size() > 5)
         {
             double gx = feature_msg->channels[6].values[i];
             double gy = feature_msg->channels[7].values[i];
             double gz = feature_msg->channels[8].values[i];
             pts_gt[feature_id] = Eigen::Vector3d(gx, gy, gz);
-            //printf("receive pts gt %d %f %f %f\n", feature_id, gx, gy, gz);
+            // printf("receive pts gt %d %f %f %f\n", feature_id, gx, gy, gz);
         }
         assert(z == 1);
         Eigen::Matrix<double, 7, 1> xyz_uv_velocity;
         xyz_uv_velocity << x, y, z, p_u, p_v, velocity_x, velocity_y;
-        featureFrame[feature_id].emplace_back(camera_id,  xyz_uv_velocity);
+        featureFrame[feature_id].emplace_back(camera_id, xyz_uv_velocity);
     }
     double t = feature_msg->header.stamp.sec + feature_msg->header.stamp.nanosec * (1e-9);
     estimator.inputFeature(t, featureFrame);
@@ -211,12 +207,12 @@ void imu_switch_callback(const std_msgs::msg::Bool::SharedPtr switch_msg)
 {
     if (switch_msg->data == true)
     {
-        //ROS_WARN("use IMU!");
+        // ROS_WARN("use IMU!");
         estimator.changeSensorType(1, STEREO);
     }
     else
     {
-        //ROS_WARN("disable IMU!");
+        // ROS_WARN("disable IMU!");
         estimator.changeSensorType(0, STEREO);
     }
     return;
@@ -226,12 +222,12 @@ void cam_switch_callback(const std_msgs::msg::Bool::SharedPtr switch_msg)
 {
     if (switch_msg->data == true)
     {
-        //ROS_WARN("use stereo!");
+        // ROS_WARN("use stereo!");
         estimator.changeSensorType(USE_IMU, 1);
     }
     else
     {
-        //ROS_WARN("use mono camera (left)!");
+        // ROS_WARN("use mono camera (left)!");
         estimator.changeSensorType(USE_IMU, 0);
     }
     return;
@@ -240,10 +236,10 @@ void cam_switch_callback(const std_msgs::msg::Bool::SharedPtr switch_msg)
 int main(int argc, char **argv)
 {
     rclcpp::init(argc, argv);
-	auto n = rclcpp::Node::make_shared("vins_estimator");
+    auto n = rclcpp::Node::make_shared("vins_estimator");
     // ros::console::set_logger_level(ROSCONSOLE_DEFAULT_NAME, ros::console::levels::Info);
 
-    if(argc != 2)
+    if (argc != 2)
     {
         printf("please intput: rosrun vins vins_node [config file] \n"
                "for example: rosrun vins vins_node "
@@ -265,21 +261,27 @@ int main(int argc, char **argv)
 
     registerPub(n);
 
-
     rclcpp::Subscription<sensor_msgs::msg::Imu>::SharedPtr sub_imu = NULL;
-    if(USE_IMU)
+    if (USE_IMU)
     {
-        sub_imu = n->create_subscription<sensor_msgs::msg::Imu>(IMU_TOPIC, rclcpp::QoS(rclcpp::KeepLast(2000)), imu_callback);
+        // sub_imu = n->create_subscription<sensor_msgs::msg::Imu>(IMU_TOPIC, rclcpp::QoS(rclcpp::KeepLast(2000)), imu_callback);
+
+        rclcpp::QoS qos = rclcpp::SensorDataQoS();
+
+        sub_imu = n->create_subscription<sensor_msgs::msg::Imu>(
+            IMU_TOPIC,
+            qos,
+            imu_callback);
     }
     auto sub_feature = n->create_subscription<sensor_msgs::msg::PointCloud>("/feature_tracker/feature", rclcpp::QoS(rclcpp::KeepLast(2000)), feature_callback);
     auto sub_img0 = n->create_subscription<sensor_msgs::msg::Image>(IMAGE0_TOPIC, rclcpp::QoS(rclcpp::KeepLast(100)), img0_callback);
-    
+
     rclcpp::Subscription<sensor_msgs::msg::Image>::SharedPtr sub_img1 = NULL;
-    if(STEREO)
+    if (STEREO)
     {
         sub_img1 = n->create_subscription<sensor_msgs::msg::Image>(IMAGE1_TOPIC, rclcpp::QoS(rclcpp::KeepLast(100)), img1_callback);
     }
-    
+
     auto sub_restart = n->create_subscription<std_msgs::msg::Bool>("/vins_restart", rclcpp::QoS(rclcpp::KeepLast(100)), restart_callback);
     auto sub_imu_switch = n->create_subscription<std_msgs::msg::Bool>("/vins_imu_switch", rclcpp::QoS(rclcpp::KeepLast(100)), imu_switch_callback);
     auto sub_cam_switch = n->create_subscription<std_msgs::msg::Bool>("/vins_cam_switch", rclcpp::QoS(rclcpp::KeepLast(100)), cam_switch_callback);

@@ -1,0 +1,9 @@
+<launch>
+    <arg name="config" default="$(find-pkg-share vins)/config/realsense_d455/realsense_stereo_imu_config.yaml"/>
+    <arg name="enable_rviz" default="true"/>
+    <node name="vins_node" pkg="vins" exec="vins_node" args="$(arg config)" output="screen"/>
+    <group if="$(arg enable_rviz)">
+    <let name="rviz_config" value="$(find-pkg-share vins)/config/vins_rviz_config.rviz"/>
+    <node name="rviz2" pkg="rviz2" exec="rviz2" args="-d $(var rviz_config)"/>
+    </group>
+</launch>

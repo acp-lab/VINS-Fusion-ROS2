@@ -1,0 +1,77 @@
+%YAML:1.0
+
+# Calibrated D455 VINS-Fusion config derived from
+# acp-autonomy-stack/config/eagle/default/perception/rs455/camchain-imucam-rs455.yaml
+
+# common parameters
+imu: 1
+num_of_cam: 2
+
+imu_topic: "/eagle3/cam1/imu"
+image0_topic: "/eagle3/cam1/infra1/image_rect_raw"
+image1_topic: "/eagle3/cam1/infra2/image_rect_raw"
+output_path: "/home/eagle3/code/ZeroVI-Depth/src/rscale-ws/src/acp-autonomy-stack/launch/eagle_platform"
+
+cam0_calib: "left_848_calibrated.yaml"
+cam1_calib: "right_848_calibrated.yaml"
+# image_width: 848
+# image_height: 480
+
+image_width: 640
+image_height: 480
+
+# Fix the camera-IMU calibration to the measured values first.
+# Once the system is stable, online calibration can be re-enabled if needed.
+estimate_extrinsic: 0
+
+body_T_cam0: !!opencv-matrix
+   rows: 4
+   cols: 4
+   dt: d
+   data: [ 0.999988582852489, 0.001630393441884, 0.004491768237141, -0.029750890211291,
+           -0.001638460143454, 0.999997050669275, 0.001792791429530, 0.008021863822553,
+           -0.004488832034041, -0.001800130544196, 0.999988304890110, 0.016124077391607,
+           0.0, 0.0, 0.0, 1.0 ]
+
+body_T_cam1: !!opencv-matrix
+   rows: 4
+   cols: 4
+   dt: d
+   data: [ 0.999997908448047, 0.001380887470675, 0.001508724403520, 0.065332236440931,
+           -0.001378648460774, 0.999997948422559, -0.001484075164805, 0.007915209358537,
+           -0.001510770649055, 0.001481992060208, 0.999997760633282, 0.015555286624767,
+           0.0, 0.0, 0.0, 1.0 ]
+
+# multiple thread support
+multiple_thread: 1
+
+# feature tracker parameters
+max_cnt: 150
+min_dist: 30
+# freq: 10
+freq: 0
+F_threshold: 1.0
+# show_track: 1 # For debugging whether features are tracked
+show_track: 0
+flow_back: 1
+
+# optimization parameters
+max_solver_time: 0.04
+max_num_iterations: 8
+keyframe_parallax: 10.0
+
+# IMU parameters
+acc_n: 0.1
+gyr_n: 0.01
+acc_w: 0.001
+gyr_w: 0.0001
+g_norm: 9.805
+
+# Start with a fixed Kalibr time offset; remove another moving part while debugging drift.
+estimate_td: 0
+td: 0.0029302490065888282
+
+# loop closure parameters
+load_previous_pose_graph: 0
+pose_graph_save_path: "/home/eagle3/code/ZeroVI-Depth/src/rscale-ws/src/acp-autonomy-stack/launch/eagle_platform"
+save_image: 0
